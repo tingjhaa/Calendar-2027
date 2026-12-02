@@ -12,10 +12,12 @@ import {
   Modal,
   Pressable,
   KeyboardAvoidingView,
+  Linking,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // --- Types & Constants ---
+type ScreenMode = 'star' | 'calendar';
 type TabType = 'calendar' | 'holidays' | 'notes';
 type HolidayType = 'public' | 'special';
 type HolidayFilter = 'all' | HolidayType;
@@ -47,12 +49,47 @@ interface CalendarCell {
   dateKey: string | null;
 }
 
+const NOTES_URL = 'https://calendar-2027-5orocm745-repair-guard1.vercel.app/';
 const STORAGE_KEY = 'dior_atelier_calendar_notes_2027';
+
+// ตัวเลขบนดาว (ปรับรายชื่อหรือพิกัดเพิ่มได้ตามต้องการ)
+const STAR_DAYS: Array<{ day: number; x: number; y: number }> = [
+  { day: 18, x: 50, y: 16 },
+  { day: 20, x: 50, y: 26 },
+  { day: 6, x: 50, y: 38 },
+  { day: 26, x: 24, y: 48 },
+  { day: 11, x: 36, y: 48 },
+  { day: 1, x: 45, y: 48 },
+  { day: 9, x: 55, y: 48 },
+  { day: 12, x: 64, y: 48 },
+  { day: 19, x: 76, y: 49 },
+  { day: 2, x: 32, y: 56 },
+  { day: 30, x: 43, y: 56 },
+  { day: 27, x: 57, y: 56 },
+  { day: 25, x: 64, y: 56 },
+  { day: 5, x: 29, y: 62 },
+  { day: 17, x: 35, y: 63 },
+  { day: 14, x: 43, y: 63 },
+  { day: 23, x: 57, y: 63 },
+  { day: 28, x: 63, y: 63 },
+  { day: 16, x: 68, y: 62 },
+  { day: 8, x: 36, y: 71 },
+  { day: 4, x: 61, y: 71 },
+  { day: 21, x: 34, y: 77 },
+  { day: 24, x: 62, y: 77 },
+  { day: 13, x: 53, y: 80 },
+  { day: 22, x: 33, y: 86 },
+  { day: 31, x: 41, y: 86 },
+  { day: 3, x: 49, y: 85 },
+  { day: 15, x: 57, y: 86 },
+  { day: 7, x: 64, y: 86 },
+  { day: 29, x: 35, y: 95 },
+  { day: 10, x: 63, y: 95 },
+];
 
 // วันปัจจุบันอ้างอิงตามบริบท (26 พฤศจิกายน 2026)
 const TODAY_YEAR = 2026;
 const TODAY_MONTH = 10; // 0-indexed (10 = พฤศจิกายน)
-const TODAY_DAY = 26;
 const TODAY_KEY = '2026-11-26';
 
 const THAI_MONTHS = [
@@ -118,7 +155,6 @@ const ADVENT_GIFTS: AdventGift[] = [
   { no: '12', name: 'Étoile Dorée Atelier Charm', note: 'ดวงดาวนำทางแห่งความโชคดีของเมซง' },
 ];
 
-// --- Helper Functions ---
 const formatDateKey = (year: number, month: number, day: number): string => {
   const m = String(month + 1).padStart(2, '0');
   const d = String(day).padStart(2, '0');
@@ -130,7 +166,6 @@ const parseDateKey = (key: string) => {
   return { year: y, month: m - 1, day: d };
 };
 
-// --- Theme Tokens ---
 const THEMES = {
   light: {
     bg: '#FFFFFF',
@@ -166,13 +201,58 @@ const THEMES = {
   },
 };
 
+function StarHomeScreen({
+  onSelectDay,
+  onOpenCalendar,
+}: {
+  onSelectDay: (day: number) => void;
+  onOpenCalendar: () => void;
+}) {
+  return (
+    <SafeAreaView style={starStyles.container}>
+      <View style={starStyles.header}>
+        <View>
+          <Text style={starStyles.title}>ÉTOILE</Text>
+          <Text style={starStyles.subtitle}>บ้านดาว · แตะเลขเพื่อเปิดวันนั้น</Text>
+        </View>
+        <TouchableOpacity style={starStyles.calendarBtn} onPress={onOpenCalendar}>
+          <Text style={starStyles.calendarBtnText}>สมุดปฏิทิน</Text>
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView contentContainerStyle={starStyles.scrollBody}>
+        <View style={starStyles.starBox}>
+          <View style={starStyles.centerCircle}>
+            <Text style={starStyles.centerLabel}>ÉTOILE</Text>
+          </View>
+
+          {STAR_DAYS.map(({ day, x, y }) => (
+            <TouchableOpacity
+              key={day}
+              onPress={() => onSelectDay(day)}
+              style={[
+                starStyles.dayNode,
+                { left: `${x}%`, top: `${y}%` },
+              ]}
+            >
+              <Text style={starStyles.dayNodeText}>{day}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
 export default function App() {
+  // ตั้งค่าเริ่มต้นเป็นหน้าดาว ('star') แทนหน้าปฏิทิน
+  const [screenMode, setScreenMode] = useState<ScreenMode>('star');
+
   const [isDark, setIsDark] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('calendar');
 
-  // ค่าเริ่มต้นเปิดที่เดือนมีนาคม 2027 ตามดีไซน์ต้นฉบับ
   const [viewYear, setViewYear] = useState(2027);
-  const [viewMonth, setViewMonth] = useState(2); // 0-indexed (2 = มีนาคม)
+  const [viewMonth, setViewMonth] = useState(2);
   const [selectedDateKey, setSelectedDateKey] = useState('2027-03-01');
 
   const [notesMap, setNotesMap] = useState<Record<string, string>>({});
@@ -183,7 +263,15 @@ export default function App() {
 
   const theme = isDark ? THEMES.dark : THEMES.light;
 
-  // โหลดบันทึกจาก AsyncStorage
+  const handleOpenNoteByDay = (day: number) => {
+    const targetUrl = `${NOTES_URL}?day=${day}`;
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.location.href = targetUrl;
+      return;
+    }
+    Linking.openURL(targetUrl);
+  };
+
   useEffect(() => {
     (async () => {
       try {
@@ -197,11 +285,19 @@ export default function App() {
     })();
   }, []);
 
-  // อัปเดตช่องแก้ไขโน้ตเมื่อเปลี่ยนวันที่เลือก
   useEffect(() => {
     setDraftNote(notesMap[selectedDateKey] || '');
     setIsEditingNote(false);
   }, [selectedDateKey, notesMap]);
+
+  if (screenMode === 'star') {
+    return (
+      <StarHomeScreen
+        onSelectDay={handleOpenNoteByDay}
+        onOpenCalendar={() => setScreenMode('calendar')}
+      />
+    );
+  }
 
   const saveNote = async () => {
     const trimmed = draftNote.trim();
@@ -221,7 +317,6 @@ export default function App() {
     }
   };
 
-  // เปิดตัวเขียนบันทึกแบบด่วนจากปุ่มมุมขวาบน
   const openNoteComposer = () => {
     setDraftNote(notesMap[selectedDateKey] || '');
     setIsEditingNote(false);
@@ -233,7 +328,6 @@ export default function App() {
     setDraftNote(notesMap[selectedDateKey] || '');
   };
 
-  // เปลี่ยนเดือน
   const handlePrevMonth = () => {
     if (viewMonth === 0) {
       setViewYear((y) => y - 1);
@@ -252,7 +346,6 @@ export default function App() {
     }
   };
 
-  // ปุ่ม Today -> กระโดดไปวันที่ 26 พฤศจิกายน 2026
   const goToToday = () => {
     setViewYear(TODAY_YEAR);
     setViewMonth(TODAY_MONTH);
@@ -260,7 +353,6 @@ export default function App() {
     setActiveTab('calendar');
   };
 
-  // สร้างตารางวันในเดือน
   const calendarDays = useMemo(() => {
     const firstDayOfWeek = new Date(viewYear, viewMonth, 1).getDay();
     const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
@@ -278,7 +370,6 @@ export default function App() {
     return cells;
   }, [viewYear, viewMonth]);
 
-  // ข้อมูลวันที่กำลังเลือก
   const selectedInfo = useMemo(() => {
     const { year, month, day } = parseDateKey(selectedDateKey);
     const dateObj = new Date(year, month, day);
@@ -316,20 +407,19 @@ export default function App() {
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
-      {/* Header */}
       <View style={[styles.header, { borderBottomColor: theme.border }]}>
         <View style={styles.brandRow}>
-          <View style={[styles.cdClasp, { borderColor: theme.gold }]}>
-            <Text style={[styles.cdText, { color: theme.gold }]}>CD</Text>
-          </View>
+          <TouchableOpacity
+            onPress={() => setScreenMode('star')}
+            style={[styles.cdClasp, { borderColor: theme.gold }]}
+          >
+            <Text style={[styles.cdText, { color: theme.gold }]}>★</Text>
+          </TouchableOpacity>
           <View style={{ flex: 1 }}>
             <Text style={[styles.appTitle, { color: theme.textPrimary }]} numberOfLines={1}>
               Calendar 2027 — The Sweet Atelier
             </Text>
-            <Text
-              style={[styles.appSubtitle, { color: theme.textMuted }]}
-              numberOfLines={1}
-            >
+            <Text style={[styles.appSubtitle, { color: theme.textMuted }]} numberOfLines={1}>
               30 AVENUE MONTAIGNE · EDITION
             </Text>
           </View>
@@ -339,32 +429,12 @@ export default function App() {
           <TouchableOpacity
             onPress={openNoteComposer}
             activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel="เพิ่มบันทึกสำหรับวันที่เลือก"
             style={[
               styles.noteBtn,
               { borderColor: theme.gold, backgroundColor: theme.goldSoft },
             ]}
           >
-            <View style={styles.noteIcon}>
-              <View style={[styles.noteIconLine, { backgroundColor: theme.gold }]} />
-              <View style={[styles.noteIconLine, { backgroundColor: theme.gold }]} />
-              <View
-                style={[
-                  styles.noteIconLine,
-                  styles.noteIconLineShort,
-                  { backgroundColor: theme.gold },
-                ]}
-              />
-            </View>
-            <View
-              style={[
-                styles.noteBtnBadge,
-                { backgroundColor: theme.gold, borderColor: theme.bg },
-              ]}
-            >
-              <Text style={[styles.noteBtnBadgeText, { color: theme.bg }]}>+</Text>
-            </View>
+            <Text style={[styles.noteBtnBadgeText, { color: theme.gold }]}>+</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -381,7 +451,6 @@ export default function App() {
         </View>
       </View>
 
-      {/* Navigation Tabs */}
       <View style={[styles.tabBar, { borderBottomColor: theme.border, backgroundColor: theme.bg }]}>
         {tabItems.map((tab) => {
           const active = activeTab === tab.id;
@@ -408,7 +477,6 @@ export default function App() {
         })}
       </View>
 
-      {/* Main Content */}
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={styles.scrollContent}
@@ -416,7 +484,6 @@ export default function App() {
       >
         {activeTab === 'calendar' && (
           <>
-            {/* Month Card */}
             <View
               style={[
                 styles.monthCard,
@@ -448,7 +515,6 @@ export default function App() {
                 </TouchableOpacity>
               </View>
 
-              {/* Today Pill Button */}
               <TouchableOpacity
                 onPress={goToToday}
                 style={[
@@ -460,14 +526,12 @@ export default function App() {
               </TouchableOpacity>
             </View>
 
-            {/* Calendar Grid */}
             <View
               style={[
                 styles.gridCard,
                 { backgroundColor: theme.card, borderColor: theme.border },
               ]}
             >
-              {/* Weekday Header */}
               <View style={[styles.weekHeader, { borderBottomColor: theme.border }]}>
                 {WEEKDAYS_SHORT.map((dayName, idx) => (
                   <View key={dayName} style={styles.weekCell}>
@@ -483,7 +547,6 @@ export default function App() {
                 ))}
               </View>
 
-              {/* Day Cells */}
               <View style={styles.daysWrap}>
                 {calendarDays.map((cell: CalendarCell, index: number) => {
                   if (!cell.day || !cell.dateKey) {
@@ -527,7 +590,6 @@ export default function App() {
                           {cell.day}
                         </Text>
 
-                        {/* Indicator Dots */}
                         <View style={styles.dotRow}>
                           {holiday && (
                             <View
@@ -561,7 +623,6 @@ export default function App() {
               </View>
             </View>
 
-            {/* Selected Date Detail Card */}
             <View
               style={[
                 styles.detailCard,
@@ -591,7 +652,6 @@ export default function App() {
                 </View>
               )}
 
-              {/* Dior Advent Drawer Inspiration */}
               <View
                 style={[
                   styles.drawerBox,
@@ -609,7 +669,6 @@ export default function App() {
                 </Text>
               </View>
 
-              {/* Daily Memo Section */}
               <View
                 style={[
                   styles.memoBox,
@@ -772,7 +831,6 @@ export default function App() {
         )}
       </ScrollView>
 
-      {/* Note Composer Modal */}
       <Modal
         visible={isComposerOpen}
         transparent
@@ -790,8 +848,6 @@ export default function App() {
               <Text style={[styles.modalTag, { color: theme.gold }]}>ATELIER NOTE</Text>
               <TouchableOpacity
                 onPress={closeNoteComposer}
-                accessibilityRole="button"
-                accessibilityLabel="ปิดหน้าต่างบันทึก"
                 style={[styles.modalClose, { borderColor: theme.border }]}
               >
                 <Text style={[styles.modalCloseText, { color: theme.textSecondary }]}>×</Text>
@@ -844,6 +900,70 @@ export default function App() {
   );
 }
 
+const starStyles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#FAF8F3' },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+  },
+  title: { fontSize: 22, letterSpacing: 4, color: '#2F2618' },
+  subtitle: { fontSize: 12, color: '#6E624D', marginTop: 2 },
+  calendarBtn: {
+    borderWidth: 1,
+    borderColor: '#C8A252',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+  },
+  calendarBtnText: { fontSize: 12, color: '#3B2F1E' },
+  scrollBody: { alignItems: 'center', paddingBottom: 32 },
+  starBox: {
+    width: 360,
+    maxWidth: '94%',
+    aspectRatio: 0.95,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E5DCC5',
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  centerCircle: {
+    position: 'absolute',
+    left: '50%',
+    top: '62%',
+    width: 76,
+    height: 76,
+    marginLeft: -38,
+    marginTop: -38,
+    borderRadius: 38,
+    borderWidth: 2,
+    borderColor: '#C8A252',
+    backgroundColor: '#F5F0E6',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  centerLabel: { fontSize: 11, letterSpacing: 2, color: '#8C6219' },
+  dayNode: {
+    position: 'absolute',
+    width: 28,
+    height: 28,
+    marginLeft: -14,
+    marginTop: -14,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    borderWidth: 1,
+    borderColor: '#D6C7A5',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  dayNodeText: { fontSize: 12, fontWeight: '600', color: '#3B2F1E' },
+});
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
@@ -854,163 +974,47 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 12,
     borderBottomWidth: 1,
   },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    marginRight: 10,
-  },
+  brandRow: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 10 },
   cdClasp: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    borderWidth: 1.2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  cdText: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
-  appTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    letterSpacing: 0.2,
-  },
-  appSubtitle: {
-    fontSize: 10,
-    letterSpacing: 1.4,
-    marginTop: 2,
-  },
-  themeBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
     borderWidth: 1,
-  },
-  themeBtnText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  headerActions: {
-    flexDirection: 'row',
+    justifyContent: 'center',
     alignItems: 'center',
-    gap: 8,
   },
+  cdText: { fontSize: 13, fontWeight: '700' },
+  appTitle: { fontSize: 15, fontWeight: '600' },
+  appSubtitle: { fontSize: 10, letterSpacing: 1, marginTop: 1 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   noteBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     borderWidth: 1,
-    alignItems: 'center',
     justifyContent: 'center',
+    alignItems: 'center',
   },
-  noteIcon: {
-    alignItems: 'flex-start',
-  },
-  noteIconLine: {
-    width: 14,
-    height: 1.5,
-    borderRadius: 1,
-    marginBottom: 3,
-  },
-  noteIconLineShort: {
-    width: 8,
-    marginBottom: 0,
-  },
-  noteBtnBadge: {
-    position: 'absolute',
-    right: -3,
-    bottom: -3,
-    width: 15,
-    height: 15,
+  noteBtnBadgeText: { fontSize: 16, fontWeight: '700', lineHeight: 18 },
+  themeBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: 8,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  noteBtnBadgeText: {
-    fontSize: 10,
-    lineHeight: 12,
-    fontWeight: '700',
-  },
-  modalRoot: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 40,
-  },
-  modalBackdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(18, 17, 16, 0.55)',
-  },
-  modalCard: {
-    borderRadius: 18,
     borderWidth: 1,
-    padding: 18,
-    width: '100%',
   },
-  modalHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  modalTag: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.4,
-  },
-  modalClose: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalCloseText: {
-    fontSize: 16,
-    lineHeight: 18,
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    marginTop: 8,
-  },
-  modalSubtitle: {
-    fontSize: 12,
-    marginTop: 3,
-    marginBottom: 12,
-  },
-  modalInput: {
-    minHeight: 110,
-  },
-  tabBar: {
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-  },
-  tabItem: {
-    flex: 1,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  tabText: {
-    fontSize: 13,
-  },
-  scrollContent: {
-    padding: 16,
-    paddingBottom: 36,
-  },
+  themeBtnText: { fontSize: 12 },
+  tabBar: { flexDirection: 'row', borderBottomWidth: 1 },
+  tabItem: { flex: 1, alignItems: 'center', paddingVertical: 11 },
+  tabText: { fontSize: 13 },
+  scrollContent: { padding: 14, paddingBottom: 32 },
   monthCard: {
-    borderRadius: 16,
     borderWidth: 1,
-    padding: 16,
-    marginBottom: 14,
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 12,
     alignItems: 'center',
   },
   monthRow: {
@@ -1020,225 +1024,143 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   navArrow: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     borderWidth: 1,
-    alignItems: 'center',
     justifyContent: 'center',
-  },
-  navArrowText: {
-    fontSize: 20,
-    lineHeight: 22,
-  },
-  monthCenter: {
     alignItems: 'center',
   },
-  yearLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 1,
-  },
-  monthTitle: {
-    fontSize: 24,
-    fontWeight: '600',
-    marginTop: 2,
-  },
+  navArrowText: { fontSize: 18 },
+  monthCenter: { alignItems: 'center' },
+  yearLabel: { fontSize: 11, fontWeight: '600' },
+  monthTitle: { fontSize: 20, fontWeight: '700', marginTop: 2 },
   todayPill: {
-    marginTop: 12,
-    paddingHorizontal: 20,
-    paddingVertical: 6,
-    borderRadius: 20,
+    marginTop: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: 999,
     borderWidth: 1,
   },
-  todayPillText: {
-    fontSize: 13,
-    fontWeight: '500',
-    letterSpacing: 0.5,
-  },
-  gridCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 10,
-    marginBottom: 16,
-  },
-  weekHeader: {
-    flexDirection: 'row',
-    paddingBottom: 8,
-    marginBottom: 6,
-    borderBottomWidth: 1,
-  },
-  weekCell: {
-    width: '14.28%',
-    alignItems: 'center',
-  },
-  weekText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  daysWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  dayCell: {
-    width: '14.28%',
-    height: 50,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: 2,
-  },
+  todayPillText: { fontSize: 12 },
+  gridCard: { borderWidth: 1, borderRadius: 12, overflow: 'hidden', marginBottom: 12 },
+  weekHeader: { flexDirection: 'row', borderBottomWidth: 1, paddingVertical: 8 },
+  weekCell: { flex: 1, alignItems: 'center' },
+  weekText: { fontSize: 12, fontWeight: '600' },
+  daysWrap: { flexDirection: 'row', flexWrap: 'wrap' },
+  dayCell: { width: '14.2857%', aspectRatio: 1, padding: 3 },
   dayInner: {
-    width: 40,
-    height: 44,
-    borderRadius: 12,
-    alignItems: 'center',
+    flex: 1,
+    borderRadius: 8,
     justifyContent: 'center',
+    alignItems: 'center',
   },
-  dayNumber: {
-    fontSize: 15,
-    fontWeight: '500',
-  },
-  dotRow: {
-    flexDirection: 'row',
-    marginTop: 3,
-    height: 5,
-    gap: 3,
-  },
-  dot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-  },
-  detailCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
-  },
-  detailWeekday: {
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0.8,
-  },
-  detailDate: {
-    fontSize: 22,
-    fontWeight: '600',
-    marginTop: 2,
-  },
-  detailThaiYear: {
-    fontSize: 13,
-    marginTop: 2,
-  },
+  dayNumber: { fontSize: 14, fontWeight: '500' },
+  dotRow: { flexDirection: 'row', gap: 3, marginTop: 2 },
+  dot: { width: 4, height: 4, borderRadius: 2 },
+  detailCard: { borderWidth: 1, borderRadius: 12, padding: 14 },
+  detailWeekday: { fontSize: 12, fontWeight: '600' },
+  detailDate: { fontSize: 18, fontWeight: '700', marginTop: 2 },
+  detailThaiYear: { fontSize: 12, marginTop: 2 },
   holidayBadge: {
+    marginTop: 10,
+    padding: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  holidayBadgeText: { fontSize: 12 },
+  drawerBox: {
     marginTop: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    padding: 12,
     borderRadius: 10,
     borderWidth: 1,
   },
-  holidayBadgeText: {
-    fontSize: 13,
-    fontWeight: '500',
-  },
-  drawerBox: {
-    marginTop: 14,
-    padding: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  drawerTag: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-  },
-  drawerTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    marginTop: 4,
-  },
-  drawerDesc: {
-    fontSize: 13,
-    marginTop: 3,
-    lineHeight: 18,
-  },
+  drawerTag: { fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+  drawerTitle: { fontSize: 14, fontWeight: '600', marginTop: 4 },
+  drawerDesc: { fontSize: 12, marginTop: 2 },
   memoBox: {
     marginTop: 12,
-    padding: 14,
-    borderRadius: 12,
+    padding: 12,
+    borderRadius: 10,
     borderWidth: 1,
   },
   memoHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 6,
   },
-  memoLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  editLink: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  memoContent: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
+  memoLabel: { fontSize: 12, fontWeight: '600' },
+  editLink: { fontSize: 12, fontWeight: '600' },
+  memoContent: { fontSize: 13, lineHeight: 19 },
   noteInput: {
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 8,
     padding: 10,
-    minHeight: 72,
-    fontSize: 14,
+    minHeight: 80,
+    fontSize: 13,
     textAlignVertical: 'top',
   },
   noteActions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    marginTop: 10,
     gap: 8,
+    marginTop: 10,
   },
   cancelBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
     borderWidth: 1,
   },
   saveBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 7,
-    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 6,
   },
-  filterRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 12,
-  },
+  filterRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   filterChip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 16,
+    borderRadius: 999,
     borderWidth: 1,
   },
   listCard: {
-    padding: 14,
-    borderRadius: 12,
     borderWidth: 1,
-    marginBottom: 10,
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 8,
   },
-  listDate: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  listTitle: {
-    fontSize: 14,
-    fontWeight: '500',
-    marginTop: 4,
-  },
+  listDate: { fontSize: 12, fontWeight: '600' },
+  listTitle: { fontSize: 14, marginTop: 3 },
   emptyBox: {
-    padding: 24,
-    borderRadius: 12,
     borderWidth: 1,
+    borderRadius: 10,
+    padding: 24,
     alignItems: 'center',
   },
+  modalRoot: { flex: 1, justifyContent: 'center', padding: 20 },
+  modalBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+  },
+  modalCard: { borderWidth: 1, borderRadius: 14, padding: 16 },
+  modalHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  modalTag: { fontSize: 11, fontWeight: '700', letterSpacing: 1 },
+  modalClose: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalCloseText: { fontSize: 16, lineHeight: 18 },
+  modalTitle: { fontSize: 18, fontWeight: '700', marginTop: 6 },
+  modalSubtitle: { fontSize: 12, marginTop: 2, marginBottom: 10 },
+  modalInput: { minHeight: 100 },
 });
