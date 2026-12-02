@@ -1,4 +1,6 @@
+import { useRef, useState } from "react";
 import facadeUrl from "@/assets/facade.jpg";
+import { savePortraitFile, usePortraitStore } from "@/lib/portrait";
 
 type StarDay = {
   day: number;
@@ -48,67 +50,212 @@ type HouseFacadeProps = {
   onOpenJournal: () => void;
 };
 
-export function HouseFacade({ counts, onPick, onOpenJournal }: HouseFacadeProps) {
+const PORTRAIT = { cx: 1132, cy: 1296, rx: 126, ry: 168 };
+const ART = { width: 2256, height: 1959 };
+
+export function PortraitControls() {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const portrait = usePortraitStore((state) => state.portrait);
+  const setPortrait = usePortraitStore((state) => state.setPortrait);
+
   return (
-    <div className="relative mx-auto w-full max-w-6xl">
-      <img
-        src={facadeUrl}
-        alt="หน้าบ้านฝรั่งเศส ประตูโค้งสีทอง และดาวปฏิทินตรงกลาง"
-        className="block h-auto w-full"
-        width={2256}
-        height={1959}
-        draggable={false}
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) void savePortraitFile(file);
+          event.target.value = "";
+        }}
       />
-      <svg
-        viewBox="0 0 2256 1959"
-        className="absolute inset-0 h-full w-full"
-        role="group"
-        aria-label="ตัวเลขวันที่บนดาว"
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
+        className="border border-gold bg-sheet px-4 py-2 text-sm text-gold-deep"
       >
-        {STAR_DAYS.map((cell) => {
-          const count = counts.get(cell.day) ?? 0;
-          const label =
-            count > 0
-              ? `วันที่ ${cell.day} มีบันทึก ${count} รายการ เปิดบันทึกล่าสุดก่อน`
-              : `วันที่ ${cell.day}`;
-          return (
-            <g
-              key={cell.day}
-              role="button"
-              tabIndex={0}
-              className="star-btn"
-              aria-label={label}
-              onClick={() => onPick(cell.day)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  onPick(cell.day);
-                }
-              }}
-            >
-              <circle className="star-hit" cx={cell.x} cy={cell.y} r={cell.r} />
-              {count > 0 ? (
-                <circle className="star-ring" cx={cell.x} cy={cell.y} r={cell.r - 2} />
-              ) : null}
-            </g>
-          );
-        })}
-        <g
-          role="button"
-          tabIndex={0}
-          className="star-btn"
-          aria-label="เปิดสมุดปฏิทินทั้งหมด"
-          onClick={onOpenJournal}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              onOpenJournal();
-            }
-          }}
+        เปลี่ยนรูป
+      </button>
+      {portrait ? (
+        <button
+          type="button"
+          onClick={() => setPortrait(null)}
+          className="px-3 py-2 text-sm text-muted"
         >
-          <circle className="star-hit" cx={1096} cy={1526} r={34} />
-        </g>
-      </svg>
+          ใช้รูปเดิม
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export function HouseFacade({ counts, onPick, onOpenJournal }: HouseFacadeProps) {
+  const portrait = usePortraitStore((state) => state.portrait);
+  const error = usePortraitStore((state) => state.error);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [dragOver, setDragOver] = useState(false);
+
+  const takeFile = (file: File | undefined) => {
+    if (!file) return;
+    void savePortraitFile(file);
+  };
+
+  return (
+    <div>
+      <div className="relative mx-auto w-full max-w-6xl">
+        <img
+          src={facadeUrl}
+          alt="หน้าบ้านฝรั่งเศส ประตูโค้งสีทอง และดาวปฏิทินตรงกลาง"
+          className="block h-auto w-full"
+          width={ART.width}
+          height={ART.height}
+          draggable={false}
+        />
+        <svg
+          viewBox={`0 0 ${ART.width} ${ART.height}`}
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          aria-hidden="true"
+        >
+          {portrait ? (
+            <g clipPath="url(#portrait-clip)">
+              <ellipse
+                cx={PORTRAIT.cx}
+                cy={PORTRAIT.cy}
+                rx={PORTRAIT.rx}
+                ry={PORTRAIT.ry}
+                className="fill-sheet"
+              />
+              <image
+                href={portrait}
+                x={PORTRAIT.cx - PORTRAIT.rx}
+                y={PORTRAIT.cy - PORTRAIT.ry}
+                width={PORTRAIT.rx * 2}
+                height={PORTRAIT.ry * 2}
+                preserveAspectRatio="xMidYMid slice"
+              />
+            </g>
+          ) : null}
+          <defs>
+            <clipPath id="portrait-clip">
+              <ellipse cx={PORTRAIT.cx} cy={PORTRAIT.cy} rx={PORTRAIT.rx} ry={PORTRAIT.ry} />
+            </clipPath>
+          </defs>
+        </svg>
+        <svg
+          viewBox={`0 0 ${ART.width} ${ART.height}`}
+          className="absolute inset-0 h-full w-full"
+          role="group"
+          aria-label="ตัวเลขวันที่บนดาว"
+        >
+          {STAR_DAYS.map((cell) => {
+            const count = counts.get(cell.day) ?? 0;
+            const label =
+              count > 0
+                ? `วันที่ ${cell.day} มีบันทึก ${count} รายการ เปิดบันทึกล่าสุดก่อน`
+                : `วันที่ ${cell.day}`;
+            return (
+              <g
+                key={cell.day}
+                role="button"
+                tabIndex={0}
+                className="star-btn"
+                aria-label={label}
+                onClick={() => onPick(cell.day)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onPick(cell.day);
+                  }
+                }}
+              >
+                <circle className="star-hit" cx={cell.x} cy={cell.y} r={cell.r} />
+                {count > 0 ? (
+                  <circle className="star-ring" cx={cell.x} cy={cell.y} r={cell.r - 2} />
+                ) : null}
+              </g>
+            );
+          })}
+          <g
+            role="button"
+            tabIndex={0}
+            className="star-btn"
+            aria-label="เปิดสมุดปฏิทินทั้งหมด"
+            onClick={onOpenJournal}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onOpenJournal();
+              }
+            }}
+          >
+            <circle className="star-hit" cx={1096} cy={1526} r={34} />
+          </g>
+          <g
+            role="button"
+            tabIndex={0}
+            className="star-btn"
+            aria-label="เปลี่ยนรูปตรงกลาง คลิกเพื่ออัปโหลด หรือลากรูปมาวาง"
+            onClick={() => inputRef.current?.click()}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                inputRef.current?.click();
+              }
+            }}
+            onDragEnter={(event) => {
+              event.preventDefault();
+              setDragOver(true);
+            }}
+            onDragOver={(event) => {
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "copy";
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setDragOver(false);
+              const file = Array.from(event.dataTransfer.files).find((item) =>
+                item.type.startsWith("image/"),
+              );
+              takeFile(file ?? event.dataTransfer.files[0]);
+            }}
+          >
+            <ellipse
+              className={dragOver ? "portrait-target is-over" : "portrait-target"}
+              cx={PORTRAIT.cx}
+              cy={PORTRAIT.cy}
+              rx={PORTRAIT.rx}
+              ry={PORTRAIT.ry}
+            />
+            {dragOver ? (
+              <text
+                x={PORTRAIT.cx}
+                y={PORTRAIT.cy}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                className="fill-sheet text-2xl"
+              >
+                วางรูปที่นี่
+              </text>
+            ) : null}
+          </g>
+        </svg>
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          onChange={(event) => {
+            takeFile(event.target.files?.[0]);
+            event.target.value = "";
+          }}
+        />
+      </div>
+      {error ? <p className="mt-2 text-center text-sm text-gold-deep">{error}</p> : null}
     </div>
   );
 }

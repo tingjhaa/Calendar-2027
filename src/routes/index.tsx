@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { HouseFacade, STAR_DAY_NUMBERS } from "@/components/house-facade";
+import { HouseFacade, PortraitControls, STAR_DAY_NUMBERS } from "@/components/house-facade";
 import { dayNumbersWithMemories, useMemoryStore } from "@/lib/memories";
 
 export const Route = createFileRoute("/")({
@@ -21,25 +21,37 @@ function Home() {
   };
 
   return (
-    <main className="min-h-screen bg-facade text-ink">
+    <main
+      className="min-h-screen bg-facade text-ink"
+      onDragOver={(event) => {
+        if (event.dataTransfer.types.includes("Files")) event.preventDefault();
+      }}
+      onDrop={(event) => {
+        if (event.dataTransfer.files.length > 0) event.preventDefault();
+      }}
+    >
       <header className="mx-auto flex w-full max-w-6xl items-end justify-between gap-4 px-4 py-4 sm:px-6">
         <div>
           <p className="font-display text-3xl leading-none tracking-widest text-gold-deep">ÉTOILE</p>
           <p className="mt-1 text-sm text-muted">บ้านดาว · แตะเลขเพื่อเปิดวันนั้น</p>
         </div>
-        <button
-          type="button"
-          onClick={openJournal}
-          className="shrink-0 border border-gold bg-sheet px-4 py-2 text-sm text-gold-deep"
-        >
-          สมุดปฏิทิน
-        </button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <PortraitControls />
+          <button
+            type="button"
+            onClick={openJournal}
+            className="shrink-0 border border-gold bg-sheet px-4 py-2 text-sm text-gold-deep"
+          >
+            สมุดปฏิทิน
+          </button>
+        </div>
       </header>
 
       <HouseFacade counts={counts} onPick={openDay} onOpenJournal={openJournal} />
 
       <p className="mx-auto mt-3 max-w-6xl px-4 text-center text-sm text-muted sm:px-6">
-        วงทองคือวันที่มีบันทึก ถ้าเลขเดียวกันคนละเดือน จะเปิดบันทึกล่าสุดก่อนเสมอ
+        วงทองคือวันที่มีบันทึก แตะกรอบรูปตรงดาวหรือกดเปลี่ยนรูป และลากรูปมาวางได้
+        ถ้าเลขเดียวกันคนละเดือน จะเปิดบันทึกล่าสุดก่อนเสมอ
       </p>
 
       <nav className="mx-auto mt-4 w-full max-w-lg px-4 pb-10 md:hidden" aria-label="เลือกวันที่">

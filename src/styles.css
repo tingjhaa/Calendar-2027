@@ -65,6 +65,15 @@
   pointer-events: none;
 }
 
+.portrait-target {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.portrait-target.is-over {
+  fill: rgb(92 67 16 / 0.55);
+}
+
 .maison-cal {
   --rdp-accent-color: var(--color-gold-deep);
   --rdp-accent-background-color: #f3e6c4;
