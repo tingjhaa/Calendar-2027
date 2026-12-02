@@ -1,1 +1,9 @@
+<<<<<<< HEAD
 node_modules
+=======
+node_modules/
+.project_id
+.github_repo
+.env
+.env.*
+>>>>>>> dior/main

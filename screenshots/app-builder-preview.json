@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "Maison Étoile",
+      "hasCanvas": false,
+      "bodyTextLen": 124,
+      "bodyTextHash": "429a3cd249b81d3e838d820740033c5a5aa469a01ff6c05efea89cc411aa3f43",
+      "bodyTextPrefix": "ÉTOILE บ้านดาว · แตะเลขเพื่อเปิดวันนั้น สมุดปฏิทิน วงทองคือวันที",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "Maison Étoile",
+      "hasCanvas": false,
+      "bodyTextLen": 224,
+      "bodyTextHash": "52145993a83227250b1bffa66852ff8a8631b70248de906ab77f5add88152009",
+      "bodyTextPrefix": "ÉTOILE บ้านดาว · แตะเลขเพื่อเปิดวันนั้น สมุดปฏิทิน วงทองคือวันที",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-preview.json"
+}

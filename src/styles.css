@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+@theme {
+  --color-facade: #ffffff;
+  --color-paper: #f4efe6;
+  --color-sheet: #fffcf7;
+  --color-ink: #241f18;
+  --color-muted: #74685a;
+  --color-gold: #b8892e;
+  --color-gold-deep: #5c4310;
+  --color-line: #e4d7bc;
+  --color-cream: #f7f1df;
+  --font-display: "Cormorant Garamond", "Palatino Linotype", Palatino, "Times New Roman", serif;
+  --font-sans: "Noto Sans Thai", "Loma", "Garuda", sans-serif;
+  --radius-card: 1.25rem;
+}
+
+@layer base {
+  html {
+    background: var(--color-facade);
+    color: var(--color-ink);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--color-facade);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 3px;
+  }
+}
+
+.star-btn {
+  cursor: pointer;
+}
+
+.star-hit {
+  fill: transparent;
+  stroke: transparent;
+  transition: fill 160ms ease, stroke 160ms ease;
+}
+
+.star-btn:hover .star-hit,
+.star-btn:focus-visible .star-hit {
+  fill: rgb(184 137 46 / 0.22);
+  stroke: var(--color-gold-deep);
+  stroke-width: 4;
+}
+
+.star-ring {
+  fill: none;
+  stroke: var(--color-gold);
+  stroke-width: 4;
+  pointer-events: none;
+}
+
+.portrait-target {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.portrait-target.is-over {
+  fill: rgb(92 67 16 / 0.55);
+}
+
+.maison-cal {
+  --rdp-accent-color: var(--color-gold-deep);
+  --rdp-accent-background-color: #f3e6c4;
+  --rdp-day-height: 44px;
+  --rdp-day-width: 44px;
+  --rdp-day_button-height: 40px;
+  --rdp-day_button-width: 40px;
+  --rdp-day_button-border-radius: 999px;
+  --rdp-selected-border: 2px solid var(--color-gold-deep);
+  --rdp-today-color: var(--color-gold-deep);
+  --rdp-outside-opacity: 0.4;
+  --rdp-weekday-opacity: 0.7;
+  --rdp-nav_button-height: 2.25rem;
+  --rdp-nav_button-width: 2.25rem;
+  margin: 0 auto;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+}
+
+.maison-cal .rdp-month_caption {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.maison-cal .rdp-day_button {
+  position: relative;
+  font-size: 0.95rem;
+}
+
+.maison-cal .has-memory .rdp-day_button::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--color-gold);
+}
+
+.maison-cal .rdp-selected .rdp-day_button {
+  background: var(--color-gold-deep);
+  color: var(--color-sheet);
+  border-color: var(--color-gold-deep);
+}
+
+.maison-cal .rdp-selected.has-memory .rdp-day_button::after {
+  background: var(--color-cream);
+}
+
+@media (max-width: 420px) {
+  .maison-cal {
+    --rdp-day-height: 40px;
+    --rdp-day-width: 40px;
+    --rdp-day_button-height: 36px;
+    --rdp-day_button-width: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star-hit {
+    transition: none;
+  }
+}
